@@ -510,7 +510,7 @@ button,.btn,select,input,[role="button"]{overflow-wrap:normal}
     <div class="topbar-left">
       <div class="ibi-logo"><svg class="mark"><use href="#ibiMark"/></svg></div>
       <div>
-        <div class="app-name"><span class="app-title-txt">IBI Returns Logger</span> <span class="ver-badge">v6.16</span></div>
+        <div class="app-name"><span class="app-title-txt">IBI Returns Logger</span> <span class="ver-badge">v7.0</span></div>
       </div>
     </div>
     <div class="topbar-right">
@@ -747,7 +747,7 @@ button,.btn,select,input,[role="button"]{overflow-wrap:normal}
     </div>
   </div>
 
-  <div class="footer">IBI Returns Logger v6.16 &mdash; India Business International &mdash; indiabusinessinternational@gmail.com</div>
+  <div class="footer">IBI Returns Logger v7.0 &mdash; India Business International &mdash; indiabusinessinternational@gmail.com</div>
 </div>
 
 <!-- DRAWER MENU -->
@@ -765,8 +765,9 @@ button,.btn,select,input,[role="button"]{overflow-wrap:normal}
   <div class="drawer-section-label">Settings</div>
   <button class="drawer-item" onclick="toggleTheme();closeDrawer()"><i class="ti ti-sun"></i> Toggle Dark / Light Mode</button>
   <button class="drawer-item" onclick="closeDrawer();openBackend()"><i class="ti ti-plug"></i> Backend Connection</button>
+  <button class="drawer-item rt-signout" style="display:none" onclick="closeDrawer();rtSignOut()"><i class="ti ti-logout"></i> Sign out</button>
   <div class="drawer-section-label">About</div>
-  <div class="drawer-item" style="cursor:default;color:var(--text2);font-size:12px"><i class="ti ti-info-circle"></i> Version 6.16 &mdash; December 2026 &middot; Seller SKU separates variants and packs</div>
+  <div class="drawer-item" style="cursor:default;color:var(--text2);font-size:12px"><i class="ti ti-info-circle"></i> Version 7.0 &mdash; December 2026 &middot; Staff sign-in (same as Order Processing)</div>
 </div>
 
 <!-- REPORT MODAL -->
@@ -814,6 +815,21 @@ button,.btn,select,input,[role="button"]{overflow-wrap:normal}
     <button class="s-btn" onclick="printReport()"><i class="ti ti-printer"></i> Print / Save PDF</button>
     <button class="s-btn rep-btn" onclick="downloadReportCSV()"><i class="ti ti-download"></i> Download CSV</button>
   </div>
+</div>
+
+<!-- STAFF SIGN-IN (v7.0): appears only when the server asks for it -->
+<div id="rtLogin" style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.93);align-items:center;justify-content:center;padding:16px">
+  <form id="rtLoginForm" onsubmit="rtDoLogin(event)" autocomplete="on" style="background:var(--bg2);border:1px solid var(--border2);border-top:3px solid var(--cyan);border-radius:var(--radius-xl);padding:24px;max-width:380px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.6)">
+    <div style="font-size:18px;font-weight:700;color:var(--text);margin-bottom:6px"><i class="ti ti-lock"></i> Sign in</div>
+    <div id="rtLoginWhy" style="font-size:13px;color:var(--text2);margin-bottom:16px">Sign in to see and log returns.</div>
+    <label for="rtLoginUser" style="font-size:12px;color:var(--text2)">Username</label>
+    <input type="text" id="rtLoginUser" name="username" value="IBI-Orders" autocomplete="username" autocapitalize="off" spellcheck="false" style="width:100%;margin:4px 0 12px;padding:11px 12px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text);font-size:15px;font-family:var(--font)">
+    <label for="rtLoginPass" style="font-size:12px;color:var(--text2)">Password</label>
+    <input type="password" id="rtLoginPass" name="password" autocomplete="current-password" style="width:100%;margin:4px 0 14px;padding:11px 12px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text);font-size:15px;font-family:var(--font)">
+    <div id="rtLoginErr" style="display:none;background:var(--danger-bg);color:var(--danger-text);border:1px solid var(--danger-border);border-radius:var(--radius);padding:9px 11px;font-size:13px;margin-bottom:12px"></div>
+    <button type="submit" id="rtLoginBtn" style="width:100%;padding:12px;background:var(--cyan);color:#000;border:0;border-radius:var(--radius);font-weight:700;font-size:15px;cursor:pointer;font-family:var(--font)">Sign in</button>
+    <div style="font-size:11px;color:var(--text3);margin-top:12px;text-align:center">The same username and password as IBI Order Processing. You stay signed in for 30 days on this device.</div>
+  </form>
 </div>
 
 <!-- BACKEND MODAL -->
@@ -870,7 +886,7 @@ button,.btn,select,input,[role="button"]{overflow-wrap:normal}
 //                       ⚠ needs the v4.0 Apps Script deployed (getAll action).
 //  v3.8 and earlier   — Write-only form + local "Memory · Tap to Reuse" list.
 // ═══════════════════════════════════════════════════════════════════════════
-const APP_VERSION = '6.16';
+const APP_VERSION = '7.0';
 
 // Same /exec as v3.8 — redeploy the NEW .gs onto this deployment (Manage
 // deployments -> Edit -> New version) so this URL keeps working.
@@ -1402,14 +1418,19 @@ async function testBackend(){
 }
 
 // ── GAS ──
-async function gasCall(params, retries=2, timeoutMs=25000){
+async function gasCallRaw(params, retries=2, timeoutMs=25000){
   if(!GAS_URL) throw new Error('No backend URL set');
   const url = GAS_URL + '?' + new URLSearchParams(params).toString();
   for(let attempt=1; attempt<=retries; attempt++){
     const controller=new AbortController();
     const timer=setTimeout(()=>controller.abort(), timeoutMs);
     try{
-      const r = await fetch(url, {redirect:'follow', signal:controller.signal});
+      // v7.0: once signed in, the call goes as a POST so the token is never in a URL.
+      const r = _rtToken
+        ? await fetch(GAS_URL, {method:'POST', redirect:'follow', signal:controller.signal,
+            headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},
+            body:new URLSearchParams(Object.assign({}, params, {staffToken:_rtToken})).toString()})
+        : await fetch(url, {redirect:'follow', signal:controller.signal});
       const text = await r.text();
       clearTimeout(timer);
       try{ return JSON.parse(text); }
@@ -1423,20 +1444,104 @@ async function gasCall(params, retries=2, timeoutMs=25000){
 }
 // POST (form-urlencoded, no CORS preflight) — a full customer address would
 // otherwise bloat the query string.
-async function gasPost(params, timeoutMs=40000){
+async function gasPostRaw(params, timeoutMs=40000){
   if(!GAS_URL) throw new Error('No backend URL set');
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(), timeoutMs);
   try{
     const r = await fetch(GAS_URL, {method:'POST', redirect:'follow', signal:controller.signal,
       headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},
-      body:new URLSearchParams(params).toString()});
+      body:new URLSearchParams(_rtToken ? Object.assign({}, params, {staffToken:_rtToken}) : params).toString()});
     const text = await r.text();
     clearTimeout(timer);
     try{ return JSON.parse(text); }
     catch(e){ throw new Error('Bad JSON: '+text.slice(0,80)); }
   }catch(e){ clearTimeout(timer); throw e; }
 }
+
+
+// ── STAFF SIGN-IN (v7.0) ──
+// The server (GAS v7.0+) answers {code:'auth'} only once the CEO switches sign-in
+// on. This page never asks first: it calls as before, and only an auth reply brings
+// up the sign-in screen. The sign-in is IBI Order Processing's (same username,
+// same password): we log in THERE, get its signed 30-day token, keep it on this
+// device, and send it in POST bodies (never in a URL). The password is never kept.
+const RT_OP_URL = 'https://script.google.com/macros/s/AKfycbydsL-wCm-oJzXNEBf58q7FkM8JehYijkkiBd8NuzJScjIQ4beR06FSFNdLnZT_yEDq/exec';
+const RT_TOKEN_KEY = 'ibi_returns_staff_token';
+let _rtToken = '';
+try{ _rtToken = localStorage.getItem(RT_TOKEN_KEY) || ''; }catch(e){}
+function _rtTokenAlive(t){ const m=/^s1\.(\d{10,16})\./.exec(String(t||'')); return !!(m && parseInt(m[1],10) > Date.now()+60000); }
+if(_rtToken && !_rtTokenAlive(_rtToken)){ _rtToken=''; try{ localStorage.removeItem(RT_TOKEN_KEY); }catch(e){} }
+let _rtLoginWaiters = [];
+const _rtSleep = ms => new Promise(r=>setTimeout(r, ms));
+function _rtSignal(ms){ try{ return AbortSignal.timeout(ms); }catch(e){ return undefined; } }
+function rtPaintSignedIn(){ document.querySelectorAll('.rt-signout').forEach(b=>{ b.style.display = _rtToken ? '' : 'none'; }); }
+function rtForget(){ _rtToken=''; try{ localStorage.removeItem(RT_TOKEN_KEY); }catch(e){} rtPaintSignedIn(); }
+function rtSignOut(){ rtForget(); showToast('Signed out'); setTimeout(()=>location.reload(), 600); }
+function rtLoginErr(msg){ const e=el('rtLoginErr'); e.textContent=msg||''; e.style.display=msg?'block':'none'; }
+function rtShowLogin(why){
+  if(why) el('rtLoginWhy').textContent = why;
+  el('rtLogin').style.display='flex';
+  setTimeout(()=>{ try{ el('rtLoginPass').focus(); }catch(e){} }, 50);
+}
+function rtNeedLogin(why){ return new Promise(res=>{ _rtLoginWaiters.push(res); rtShowLogin(why); }); }
+// Runs one server call; if the server says "sign in", asks, then repeats the call once.
+async function rtGuard(fn){
+  let res = await fn();
+  if(res && res.status==='error' && res.code==='auth-busy'){
+    await _rtSleep(2500); res = await fn();
+    if(res && res.code==='auth-busy') throw new Error('The server is busy checking your sign-in. Try again in a moment.');
+  }
+  if(res && res.status==='error' && res.code==='auth'){
+    const had = !!_rtToken; rtForget();
+    await rtNeedLogin(had ? 'Your sign-in has ended. Sign in again.' : 'Sign in to see and log returns.');
+    res = await fn();
+  }
+  return res;
+}
+async function _rtText(url, opts){
+  // Google sometimes answers a busy account with an HTML error page: that is retried (3 tries).
+  for(let a=1; a<=3; a++){
+    try{
+      const r = await fetch(url, Object.assign({redirect:'follow', signal:_rtSignal(30000)}, opts||{}));
+      const t = await r.text();
+      try{ return JSON.parse(t); }catch(e){}
+    }catch(e){}
+    if(a<3) await _rtSleep(a===1 ? 2000 : 4000);
+  }
+  return null;
+}
+async function rtDoLogin(ev){
+  if(ev) ev.preventDefault();
+  const u = el('rtLoginUser').value.trim(), p = el('rtLoginPass').value;
+  if(!u || !p){ rtLoginErr('Enter the username and the password.'); return; }
+  const btn = el('rtLoginBtn'); btn.disabled=true; btn.textContent='Signing in…'; rtLoginErr('');
+  try{
+    // Ask Order Processing whether it HAS a sign-in before posting one: an old version
+    // would save any unknown POST as a junk order row. A GET ping is harmless.
+    const ping = await _rtText(RT_OP_URL+'?action=ping&t='+Date.now());
+    if(!ping){ rtLoginErr('Could not reach the sign-in server. Check the internet and press Sign in again.'); return; }
+    if(!Array.isArray(ping.features) || ping.features.indexOf('login')<0){ rtLoginErr('The sign-in server is an older version. Ask the CEO.'); return; }
+    const res = await _rtText(RT_OP_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify({action:'login', username:u, password:p})});
+    if(!res){ rtLoginErr('The server is busy. Wait a minute and press Sign in again.'); return; }
+    if(res.ok && res.token){
+      _rtToken = res.token;
+      try{ localStorage.setItem(RT_TOKEN_KEY, _rtToken); }catch(e){}
+      el('rtLoginPass').value='';
+      el('rtLogin').style.display='none';
+      rtPaintSignedIn();
+      const w = _rtLoginWaiters.splice(0); w.forEach(f=>{ try{ f(); }catch(e){} });
+      return;
+    }
+    if(res.code==='locked') rtLoginErr('Too many wrong passwords. Wait 15 minutes, then try again.');
+    else if(res.code==='unconfigured') rtLoginErr('Sign-in is not set up on the server yet. Ask the CEO.');
+    else rtLoginErr('Wrong username or password. The username is IBI-Orders.');
+  }finally{ btn.disabled=false; btn.textContent='Sign in'; }
+}
+function gasCall(params, retries=2, timeoutMs=25000){ return rtGuard(()=>gasCallRaw(params, retries, timeoutMs)); }
+function gasPost(params, timeoutMs=40000){ return rtGuard(()=>gasPostRaw(params, timeoutMs)); }
+rtPaintSignedIn();
 
 // ── PRODUCT COMBO ──
 function buildProductList(){
