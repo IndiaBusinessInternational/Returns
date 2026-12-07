@@ -510,7 +510,7 @@ button,.btn,select,input,[role="button"]{overflow-wrap:normal}
     <div class="topbar-left">
       <div class="ibi-logo"><svg class="mark"><use href="#ibiMark"/></svg></div>
       <div>
-        <div class="app-name"><span class="app-title-txt">IBI Returns Logger</span> <span class="ver-badge">v7.0</span></div>
+        <div class="app-name"><span class="app-title-txt">IBI Returns Logger</span> <span class="ver-badge">v7.1</span></div>
       </div>
     </div>
     <div class="topbar-right">
@@ -636,7 +636,7 @@ button,.btn,select,input,[role="button"]{overflow-wrap:normal}
 
       <div class="form-group full">
         <label for="fOrderId">Order ID</label>
-        <input type="text" id="fOrderId" placeholder="e.g. 404-1234567-8901234" autocomplete="off">
+        <input type="text" id="fOrderId" placeholder="e.g. 404-1234567-8901234" autocomplete="off" onchange="stkOnFormChange()">
       </div>
 
       <div class="form-group full">
@@ -747,7 +747,7 @@ button,.btn,select,input,[role="button"]{overflow-wrap:normal}
     </div>
   </div>
 
-  <div class="footer">IBI Returns Logger v7.0 &mdash; India Business International &mdash; indiabusinessinternational@gmail.com</div>
+  <div class="footer">IBI Returns Logger v7.1 &mdash; India Business International &mdash; indiabusinessinternational@gmail.com</div>
 </div>
 
 <!-- DRAWER MENU -->
@@ -767,7 +767,7 @@ button,.btn,select,input,[role="button"]{overflow-wrap:normal}
   <button class="drawer-item" onclick="closeDrawer();openBackend()"><i class="ti ti-plug"></i> Backend Connection</button>
   <button class="drawer-item rt-signout" style="display:none" onclick="closeDrawer();rtSignOut()"><i class="ti ti-logout"></i> Sign out</button>
   <div class="drawer-section-label">About</div>
-  <div class="drawer-item" style="cursor:default;color:var(--text2);font-size:12px"><i class="ti ti-info-circle"></i> Version 7.0 &mdash; December 2026 &middot; Staff sign-in (same as Order Processing)</div>
+  <div class="drawer-item" style="cursor:default;color:var(--text2);font-size:12px"><i class="ti ti-info-circle"></i> Version 7.1 &mdash; December 2026 &middot; A return of a &ldquo;different size&rdquo; order goes back on the size sent</div>
 </div>
 
 <!-- REPORT MODAL -->
@@ -886,7 +886,7 @@ button,.btn,select,input,[role="button"]{overflow-wrap:normal}
 //                       ⚠ needs the v4.0 Apps Script deployed (getAll action).
 //  v3.8 and earlier   — Write-only form + local "Memory · Tap to Reuse" list.
 // ═══════════════════════════════════════════════════════════════════════════
-const APP_VERSION = '7.0';
+const APP_VERSION = '7.1';
 
 // Same /exec as v3.8 — redeploy the NEW .gs onto this deployment (Manage
 // deployments -> Edit -> New version) so this URL keeps working.
@@ -1921,7 +1921,8 @@ async function stkLookup(){
   stkRender('', 'Checking the stock register…', false);
   const seq = ++stk.seq;
   let res = null;
-  try{ res = await gasCall({action:'stockSuggest', productName:name}, 1, 20000); }catch(e){}
+  // v7.1: the Order ID lets the server spot an order that was sent in a different size.
+  try{ res = await gasCall({action:'stockSuggest', productName:name, orderId:el('fOrderId').value.trim()}, 1, 20000); }catch(e){}
   if(seq !== stk.seq) return;                    // a newer lookup superseded this one
   if(!res || res.ok !== true){
     if(res && res.status === 'error') stk.enabled = false;   // old backend — feature not deployed
@@ -1958,6 +1959,12 @@ async function stkLookup(){
     stkRender('warn', 'Wrong pack — nothing will be added. This return is a ' + want +
       ' Qty pack but the remembered shelf "' + choice.product + '" is a ' + choicePack +
       ' Qty pack. Pick the ' + want + ' Qty shelf below.', true);
+  }else if(res.source === 'swapped'){
+    // v7.1: Order Processing sent another size for this one order (stone diya
+    // swap). The unit goes back on the size that was SENT; the listing's own link
+    // is not changed by this return.
+    stkRender('ok', '+1 will go to: ' + choice.product + '  (Packed ' + choice.packed + ' · Loose ' + choice.loose +
+      ') — this order was sent in this size instead of ' + ((res.swap && res.swap.listedName) || 'the listed size') + '.', true);
   }else if(res.source === 'remembered'){
     stkRender('ok', '+1 will go to: ' + choice.product + '  (Packed ' + choice.packed + ' · Loose ' + choice.loose + ') — remembered for this product.', true);
   }else if(res.source === 'guess'){

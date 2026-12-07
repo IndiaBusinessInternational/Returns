@@ -1,4 +1,9 @@
-# Returns v6.14
+# Returns v7.1
+
+v7.1 (7 Dec 2026): a return of an order that Order Processing v15.24 sent in a DIFFERENT SIZE (stone diya swap) goes back on the size that was sent. The page sends the Order ID with the stock lookup; GAS v7.1 finds the order's "SENT INSTEAD OF" note and suggests the sent size, and such a return never changes the listing's saved stock link.
+
+v7.0 (6 Dec 2026): staff sign-in (same staff login as Order Processing).
+
 
 v6.14 (6 Nov 2026): MyStore.in and IndiaMart added.
 
