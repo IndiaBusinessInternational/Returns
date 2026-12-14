@@ -1,4 +1,6 @@
-# Returns v7.1
+# Returns v7.2
+
+v7.2 (14 Dec 2026): Bazaar.in (first order 13 Dec 2026) - choosing it now pre-selects the courier Delhivery.
 
 v7.1 (7 Dec 2026): a return of an order that Order Processing v15.24 sent in a DIFFERENT SIZE (stone diya swap) goes back on the size that was sent. The page sends the Order ID with the stock lookup; GAS v7.1 finds the order's "SENT INSTEAD OF" note and suggests the sent size, and such a return never changes the listing's saved stock link.
 
