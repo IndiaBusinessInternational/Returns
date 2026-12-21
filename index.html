@@ -204,6 +204,16 @@ input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:0.8
 .stk-ln button{min-width:36px;height:36px;padding:0 10px;background:transparent;color:var(--cyan);border:1px solid var(--border2);border-radius:6px;font-size:16px;font-weight:800;cursor:pointer}
 .stk-ln button.rm{margin-left:auto;font-size:12.5px;color:var(--danger-text)}
 .stk-ln .out{color:var(--danger-text);font-weight:700}
+/* v7.3: Scan button + the scan result under Product Name (ibi-scan.js) */
+.scan-row{display:flex;gap:8px;align-items:stretch}
+.scan-row .combo-wrap{flex:1;min-width:0}
+.scan-btn{flex:0 0 auto;min-height:44px;padding:0 14px;background:var(--cyan);color:#001018;border:0;border-radius:var(--radius);font-family:var(--font);font-size:15px;font-weight:800;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.scan-res{margin-top:8px;padding:9px 11px;border-radius:var(--radius);border:1px solid;font-size:14px;line-height:1.45}
+.scan-res b{display:block;font-size:14.5px}
+.scan-res.ok{background:var(--success-bg);border-color:var(--success-border);color:var(--success-text)}
+.scan-res.warn{background:var(--warning-bg);border-color:var(--warning-border);color:var(--warning-text)}
+.scan-res.bad{background:var(--danger-bg);border-color:var(--danger-border,currentColor);color:var(--danger-text)}
+.scan-res button{margin-top:8px;min-height:42px;width:100%;padding:7px 12px;background:transparent;color:inherit;border:1px solid currentColor;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer}
 .auto-note i{color:var(--cyan);font-size:15px}
 .upd-sub{font-size:11px;color:var(--text3);margin-top:1px;white-space:nowrap}
 
@@ -492,6 +502,7 @@ button,.btn,select,input,[role="button"]{overflow-wrap:normal}
 .table-wrap{overflow:visible!important}
 </style>
 <script src="ibi-share.js" defer data-slot=".topbar-right"></script>
+<script src="ibi-scan.js?v=7.3" defer></script>
 </head>
 <body>
 
@@ -510,7 +521,7 @@ button,.btn,select,input,[role="button"]{overflow-wrap:normal}
     <div class="topbar-left">
       <div class="ibi-logo"><svg class="mark"><use href="#ibiMark"/></svg></div>
       <div>
-        <div class="app-name"><span class="app-title-txt">IBI Returns Logger</span> <span class="ver-badge">v7.2</span></div>
+        <div class="app-name"><span class="app-title-txt">IBI Returns Logger</span> <span class="ver-badge">v7.3</span></div>
       </div>
     </div>
     <div class="topbar-right">
@@ -640,17 +651,21 @@ button,.btn,select,input,[role="button"]{overflow-wrap:normal}
       </div>
 
       <div class="form-group full">
-        <label for="fProduct">Product Name <span class="hint">— pick from the catalogue or type a new one</span></label>
+        <label for="fProduct">Product Name <span class="hint">— scan the IBI label, pick from the catalogue or type a new one</span></label>
+        <div class="scan-row">
         <div class="combo-wrap">
           <input type="text" id="fProduct" list="productOptions" autocomplete="off" maxlength="220"
-                 placeholder="Type to search products, or type a new name…" oninput="syncProduct();stkOnFormChange()" onchange="syncProduct();stkOnFormChange()">
+                 placeholder="Type to search products, or type a new name…" oninput="rtScanClear();syncProduct();stkOnFormChange()" onchange="syncProduct();stkOnFormChange()">
           <button type="button" class="combo-clear" id="comboClear" title="Clear" onclick="clearProduct()">&times;</button>
+        </div>
+        <button type="button" class="scan-btn" onclick="rtScan()"><i class="ti ti-barcode"></i> Scan</button>
         </div>
         <datalist id="productOptions"></datalist>
         <div class="picked" id="pickedBox">
           <span class="picked-name" id="pickedName">&mdash;</span>
           <span class="src-pill" id="pickedSrc">List</span>
         </div>
+        <div id="scanRes" role="status"></div>
       </div>
 
       <div class="form-group full">
@@ -747,7 +762,7 @@ button,.btn,select,input,[role="button"]{overflow-wrap:normal}
     </div>
   </div>
 
-  <div class="footer">IBI Returns Logger v7.2 &mdash; India Business International &mdash; indiabusinessinternational@gmail.com</div>
+  <div class="footer">IBI Returns Logger v7.3 &mdash; India Business International &mdash; indiabusinessinternational@gmail.com</div>
 </div>
 
 <!-- DRAWER MENU -->
@@ -886,7 +901,7 @@ button,.btn,select,input,[role="button"]{overflow-wrap:normal}
 //                       ⚠ needs the v4.0 Apps Script deployed (getAll action).
 //  v3.8 and earlier   — Write-only form + local "Memory · Tap to Reuse" list.
 // ═══════════════════════════════════════════════════════════════════════════
-const APP_VERSION = '7.2';
+const APP_VERSION = '7.3';
 
 // Same /exec as v3.8 — redeploy the NEW .gs onto this deployment (Manage
 // deployments -> Edit -> New version) so this URL keeps working.
@@ -1564,7 +1579,7 @@ function syncProduct(){
   pill.textContent = known ? 'Catalogue' : 'Custom';
   pill.className = 'src-pill ' + (known ? 'list' : 'custom');
 }
-function clearProduct(){ el('fProduct').value=''; syncProduct(); el('fProduct').focus(); }
+function clearProduct(){ rtScanClear(); el('fProduct').value=''; syncProduct(); el('fProduct').focus(); }
 
 // ── PLATFORM -> COURIER ──
 function syncCourier(platform){
@@ -1707,6 +1722,7 @@ function readForm(){
   };
 }
 function fillForm(e){
+  rtScanClear();
   el('fPlatform').value   = e.platform||'';
   syncCourier(e.platform||'');
   el('fCourier').value    = e.courier||'';
@@ -1725,7 +1741,7 @@ function clearForm(){
   el('fReturnDate').value = todayISO();
   syncCourier('');
   syncProduct();
-  stk.id=''; stk.extra=[]; stk.mainQty=1; stk.mainPer=1; stk.touched=false;
+  stk.id=''; stk.extra=[]; stk.mainQty=1; stk.mainPer=1; stk.touched=false; rtScanClear();
   clearTimeout(stk.timer); el('stkWrap').style.display='none';
   el('stkLines').innerHTML=''; el('stkAddSelect').style.display='none';
 }
@@ -1777,7 +1793,75 @@ function reuseEntry(id){
 // answers with a small error JSON; the panel then hides itself and saving
 // behaves exactly as v4.x, so frontend and backend can go live in any order.
 let stk = { enabled:null, id:'', options:[], list:[], seq:0, timer:null,
-            source:'', extra:[], mainQty:1, mainPer:1, touched:false };
+            source:'', extra:[], mainQty:1, mainPer:1, touched:false,
+            scan:null, exp:null, scanSeq:0 };   // v7.3: the item scanned, and what the register says was sent
+
+/* ── v7.3: SCAN THE IBI LABEL ──────────────────────────────────────────────
+   Founder, 21 Dec 2026. No product on the form yet → the scan fills it. A product
+   is already there → the scan checks that the item that came BACK is the item that
+   was SENT (a different item in the parcel is a claim, not stock).
+   Stock is still added only on Save, and only when Condition is Good. An item that
+   does not match clears the shelf, so nothing is added for goods we do not have. */
+function rtScan(){
+  if(!window.IBIScan){ showToast('The scanner is still loading. Try again in a moment.','error'); return; }
+  IBIScan.open({ title:'Scan the returned product', onItem: rtScanned });
+}
+function rtScanFill(it){
+  el('fProduct').value = it.product; stk.scan = it; stk.exp = {kind:'ok', head:'✓ Product filled from the scan', text: it.product};
+  syncProduct(); stkOnFormChange(); rtScanPaint();
+}
+async function rtScanned(it){
+  const name = el('fProduct').value.trim();
+  if(!name){ rtScanFill(it); return; }
+  stk.scan = it; stk.exp = null; rtScanPaint();
+  if(el('fCondition').value === 'Good' && stk.enabled !== false && !stkEditingRestocked()){ clearTimeout(stk.timer); stkLookup(); return; }   // the stock panel looks it up and calls rtScanApply
+  const seq = ++stk.scanSeq; let res = null;
+  try{ res = await gasCall({action:'stockSuggest', productName:name, orderId:el('fOrderId').value.trim()}, 1, 20000); }catch(e){}
+  if(seq !== stk.scanSeq || stk.scan !== it) return;
+  rtScanApply(res, false);
+}
+/** The row that shows this item in the returned pack: its own, or the n Qty row of it. */
+function rtScanTarget(it, list){
+  const want = stkReturnPack(), row = list.find(o=>o.id===it.id);
+  return (row && stkPack(row.product)===want) ? row : list.find(o=>o.id===IBIScan.packRow(it.id, want)) || null;
+}
+function rtScanApply(res, good){
+  const it = stk.scan; if(!it) return;
+  if(!res || res.ok !== true){ stk.exp = {kind:'warn', head:'Scanned: ' + it.product, text:'It could not be compared with the order: the stock list did not answer. Scan again in a moment.'}; rtScanPaint(); return; }
+  const name = el('fProduct').value.trim(), want = stkReturnPack(), t = rtScanTarget(it, res.list||[]);
+  const rows = (res.lines && res.lines.length>=2) ? res.lines : (res.choice ? [res.choice] : []);
+  const sent = rows.flatMap(l=>(IBIScan.parts(l.id)||[]).map(p=>({id:p.id, product:p.product, whole:l.id})).concat(IBIScan.parts(l.id)?[]:[l]));   // a set is checked part by part
+  const hit = sent.find(l=>l.whole===it.id || /^(same|unit)$/.test(IBIScan.rel(it.id, l.id)));
+  const use = row => { if(good && row && stk.id !== row.id){ stk.id = row.id; stkBuildSelect(row.id); stkPicked(); } };
+  const n = want>1 ? ' Count ' + want + ' pieces: this is a ' + want + ' Qty pack.' : '';
+  if(name === it.product){ use(t); stk.exp = {kind:'ok', head:'✓ Product filled from the scan', text: it.product}; }
+  else if(hit) stk.exp = {kind:'ok', head:'✓ Right product came back', text:'Scanned: ' + it.product + '.' + (sent.length>1 ? ' It is 1 of the ' + sent.length + ' items of this order.' : n)};
+  else if(!sent.length && t){ use(t); stk.exp = {kind:'ok', head:'✓ Linked to the scanned product', text: t.product + '.' + n}; }
+  else if(!sent.length) stk.exp = {kind:'warn', head:'Scanned: ' + it.product, text:'This return is a ' + want + ' Qty pack and that product has no ' + want + ' Qty row in the stock list. Pick the shelf by hand.'};
+  else{
+    const same = sent.length===1 && IBIScan.rel(it.id, sent[0].id) === 'pack';
+    if(res.source === 'guess' && t) stk.exp = {kind:'warn', head:'Different from the best match', text:'Scanned: ' + it.product + '. The best match is only a guess: ' + sent[0].product + '. Which one was sent?', btn:'Use the scanned product', row:t};
+    else{
+      stk.exp = {kind:'bad', head: same ? '✕ DIFFERENT PACK CAME BACK' : '✕ DIFFERENT PRODUCT CAME BACK', text:'Scanned: ' + it.product + '. This order was for: ' + sent.map(l=>l.product).join(' + ') + '. Nothing will be added to stock. Take photos before you save, for the claim.'};
+      if(good){ stk.id=''; stk.extra=[]; stk.mainQty=1; stk.mainPer=1; stkBuildSelect(''); stkRenderLines(); stkRender('warn','The scanned product is not the one that was sent, so nothing will be added to stock.', true); }
+      if(navigator.vibrate) navigator.vibrate([200,90,200]);
+    }
+  }
+  rtScanPaint();
+}
+function rtScanUse(){
+  const x = stk.exp; if(!x || !x.row) return;
+  if(el('fCondition').value === 'Good'){ stk.id = x.row.id; stkBuildSelect(x.row.id); stkPicked(); }
+  stk.exp = {kind:'ok', head:'✓ Linked to the scanned product', text:x.row.product}; rtScanPaint();
+}
+function rtScanPaint(){
+  const b = el('scanRes'), x = stk.exp;
+  if(!stk.scan){ b.className=''; b.innerHTML=''; return; }
+  b.className = 'scan-res ' + (x ? x.kind : 'warn');
+  b.innerHTML = x ? '<b>' + esc(x.head) + '</b>' + esc(x.text) + (x.btn ? '<button type="button" onclick="rtScanUse()">' + x.btn + '</button>' : '')
+    : '<b>Scanned: ' + esc(stk.scan.product) + '</b>Checking…';
+}
+function rtScanClear(){ stk.scan=null; stk.exp=null; stk.scanSeq++; rtScanPaint(); }
 
 /* ── v6.3: COMBO RETURNS ───────────────────────────────────────────────────
    A combo listing (Flipkart "Hydro crystal-104&106" = Black + Navy Blue) is one
@@ -1903,6 +1987,10 @@ function stkEditingRestocked(){
 }
 
 async function stkLookup(){
+  const res = await stkLookupRun();                     // v7.3: then judge a scanned item against the answer
+  if(res !== undefined && stk.scan) rtScanApply(res, true);
+}
+async function stkLookupRun(){
   const name = el('fProduct').value.trim();
   const good = el('fCondition').value === 'Good';
   const wrap = el('stkWrap');
@@ -1928,7 +2016,7 @@ async function stkLookup(){
     if(res && res.status === 'error') stk.enabled = false;   // old backend — feature not deployed
     stk.id='';
     wrap.style.display='none';
-    return;
+    return null;
   }
   stk.enabled = true;
   stk.options = res.options || [];
@@ -1944,7 +2032,7 @@ async function stkLookup(){
     stkBuildSelect(stk.id);
     stkRender('ok', '', true);
     stkRenderLines();
-    return;
+    return res;
   }
   /* ⚠ A remembered answer is normally accepted in silence — which is how one wrong
      pick became permanent on the order side. This app SHARES that _StockMap, so it
@@ -1973,6 +2061,7 @@ async function stkLookup(){
     stkRender('warn', 'Pick the shelf this unit goes back to — asked once, then remembered for this product name.', true);
   }
   stkRenderLines();
+  return res;
 }
 
 function stkBuildSelect(selectedId, target, adding){
@@ -2061,6 +2150,9 @@ async function saveEntry(){
     }
   }
   if(goodReturn && stk.id) p.stockId = stk.id;
+  // v7.3: no shelf = nothing is added. Left blank, the server fell back to the listing's remembered shelf and added 1 anyway.
+  const noStock = goodReturn && !stk.id && el('stkWrap').style.display !== 'none';
+  if(noStock) p.stockId = 'NONE';
   if(goodReturn && stkIsCombo()){
     p.stockLines = JSON.stringify(stkLinesAll().map(l=>({id:l.row.id, qty:l.qty, per:l.per})));
     // Remember only a combo a person built or changed here; a remembered one stays as it is.
@@ -2091,6 +2183,7 @@ async function saveEntry(){
     }else if(st && st.attempted){
       if(st.ok && st.reversed)      showToast('Updated ✓  Stock reversed −1 → ' + st.product + '  (' + st.before + ' → ' + st.after + ')');
       else if(st.ok)                showToast('Saved ✓  +1 → ' + st.product + '  (' + st.before + ' → ' + st.after + ')');
+      else if(noStock)              showToast('Saved ✓  Nothing was added to stock');
       else if(st.reason==='unmapped') showToast('Saved, but NOT restocked — no stock shelf chosen','error');
       else                          showToast('Saved, but the stock update failed: ' + (st.reason||'unknown'),'error');
     }else{

@@ -1,4 +1,6 @@
-# Returns v7.2
+# Returns v7.3
+
+v7.3 (21 Dec 2026): Scan button for the IBI-00001 labels (ibi-scan.js). It fills the product or checks that the item that came back is the one that was sent. A Good return adds stock; a different product adds nothing. Fixed: "Don't add to stock" still added 1 when the listing had a remembered shelf.
 
 v7.2 (14 Dec 2026): Bazaar.in (first order 13 Dec 2026) - choosing it now pre-selects the courier Delhivery.
 
