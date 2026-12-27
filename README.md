@@ -1,4 +1,6 @@
-# Returns v7.4
+# Returns v7.5
+
+v7.5 (27 Dec 2026): two more conditions, "Wrong Product" (a different product came back) and "Missing" (the product was not in the parcel). Neither adds stock. Good, Bad and Slight Damage are unchanged.
 
 v7.4 (27 Dec 2026): scan the round package label printed by IBI Order Processing (or type the serial number / Order ID) and the form fills itself. Reading the order needs the staff sign-in; the buyer name is shown on screen only. New field "Units Returned": a Good return adds that many units. One package label can be logged once, so the same parcel is never added to stock twice.
 

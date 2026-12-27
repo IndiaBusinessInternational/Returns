@@ -511,7 +511,7 @@ button,.btn,select,input,[role="button"]{overflow-wrap:normal}
 .table-wrap{overflow:visible!important}
 </style>
 <script src="ibi-share.js" defer data-slot=".topbar-right"></script>
-<script src="ibi-scan.js?v=7.4" defer></script>
+<script src="ibi-scan.js?v=7.5" defer></script>
 </head>
 <body>
 
@@ -530,7 +530,7 @@ button,.btn,select,input,[role="button"]{overflow-wrap:normal}
     <div class="topbar-left">
       <div class="ibi-logo"><svg class="mark"><use href="#ibiMark"/></svg></div>
       <div>
-        <div class="app-name"><span class="app-title-txt">IBI Returns Logger</span> <span class="ver-badge">v7.4</span></div>
+        <div class="app-name"><span class="app-title-txt">IBI Returns Logger</span> <span class="ver-badge">v7.5</span></div>
       </div>
     </div>
     <div class="topbar-right">
@@ -698,12 +698,16 @@ button,.btn,select,input,[role="button"]{overflow-wrap:normal}
 
       <div class="form-group">
         <label for="fCondition">Condition of Package</label>
-        <select id="fCondition" onchange="stkOnFormChange()">
+        <select id="fCondition" onchange="condNoteShow();stkOnFormChange()">
           <option value="">Select condition…</option>
           <option>Good</option>
           <option>Bad</option>
           <option>Slight Damage</option>
+          <option>Wrong Product</option>
+          <option>Missing</option>
         </select>
+        <!-- v7.5: what the two new conditions mean; neither ever adds stock -->
+        <div id="condNote" style="display:none;font-size:12.5px;line-height:1.4;color:var(--text3);margin-top:6px"></div>
       </div>
 
       <div class="form-group">
@@ -746,6 +750,8 @@ button,.btn,select,input,[role="button"]{overflow-wrap:normal}
         <option value="Good">Good</option>
         <option value="Slight Damage">Slight Damage</option>
         <option value="Bad">Bad</option>
+        <option value="Wrong Product">Wrong Product</option>
+        <option value="Missing">Missing</option>
       </select>
       <select id="filterSort" onchange="render()">
         <option value="logged-desc" selected>Date logged &darr;</option>
@@ -790,7 +796,7 @@ button,.btn,select,input,[role="button"]{overflow-wrap:normal}
     </div>
   </div>
 
-  <div class="footer">IBI Returns Logger v7.4 &mdash; India Business International &mdash; indiabusinessinternational@gmail.com</div>
+  <div class="footer">IBI Returns Logger v7.5 &mdash; India Business International &mdash; indiabusinessinternational@gmail.com</div>
 </div>
 
 <!-- DRAWER MENU -->
@@ -930,7 +936,7 @@ button,.btn,select,input,[role="button"]{overflow-wrap:normal}
 //                       ⚠ needs the v4.0 Apps Script deployed (getAll action).
 //  v3.8 and earlier   — Write-only form + local "Memory · Tap to Reuse" list.
 // ═══════════════════════════════════════════════════════════════════════════
-const APP_VERSION = '7.4';
+const APP_VERSION = '7.5';
 
 // Same /exec as v3.8 — redeploy the NEW .gs onto this deployment (Manage
 // deployments -> Edit -> New version) so this URL keeps working.
@@ -1376,11 +1382,20 @@ function todayISO(){
 // date it was logged (older rows have no submission stamp at all).
 function entryMonth(e){ return String(e.returnDate || e.date || '').slice(0,7); }
 function isDamaged(e){ const c=String(e.condition||'').toLowerCase(); return c==='bad' || c.indexOf('damage')>=0; }
+// v7.5: Wrong Product = a different product came back; Missing = the product was not in the parcel.
+// Stock is added only when the condition is exactly Good, so these two never add any.
+const COND_NOTES = { 'Wrong Product':'A different product came back in the parcel. No stock is added.',
+                     'Missing':'The product was not in the parcel. No stock is added.' };
+function condNoteShow(){
+  const n = el('condNote'); if(!n) return;
+  const t = COND_NOTES[el('fCondition').value] || '';
+  n.textContent = t; n.style.display = t ? '' : 'none';
+}
 function condPill(c){
   const v=String(c||'').trim();
   if(!v) return '<span class="stk-zero">&mdash;</span>';
   const l=v.toLowerCase();
-  const cls = l==='good' ? 'in' : (l==='bad' ? 'out' : 'low');
+  const cls = l==='good' ? 'in' : ((l==='bad' || l==='wrong product' || l==='missing') ? 'out' : 'low');   // v7.5: the product is lost = red
   return `<span class="pill ${cls}">${esc(v)}</span>`;
 }
 function platClass(p){
@@ -1868,14 +1883,14 @@ function fillForm(e){
   el('fOrderId').value    = e.orderId||'';
   el('fProduct').value    = e.product||'';
   el('fAddress').value    = e.address||'';
-  el('fCondition').value  = e.condition||'';
+  el('fCondition').value  = e.condition||'';  condNoteShow();
   syncProduct();
   // Setting .value in code fires NO events (the same trap Order Processing's
   // v13.1 fixed) — ask the stock link to re-look explicitly.
   stkOnFormChange();
 }
 function clearForm(){
-  ['fPlatform','fCourier','fOrderId','fProduct','fAddress','fCondition'].forEach(id=>{ el(id).value=''; });
+  ['fPlatform','fCourier','fOrderId','fProduct','fAddress','fCondition'].forEach(id=>{ el(id).value=''; });  condNoteShow();
   el('fUnits').value = 1; el('fUnits').disabled = false; pkgClear();
   el('fReturnDate').value = todayISO();
   syncCourier('');
