@@ -1,4 +1,6 @@
-# Returns v7.3
+# Returns v7.4
+
+v7.4 (27 Dec 2026): scan the round package label printed by IBI Order Processing (or type the serial number / Order ID) and the form fills itself. Reading the order needs the staff sign-in; the buyer name is shown on screen only. New field "Units Returned": a Good return adds that many units. One package label can be logged once, so the same parcel is never added to stock twice.
 
 v7.3 (21 Dec 2026): Scan button for the IBI-00001 labels (ibi-scan.js). It fills the product or checks that the item that came back is the one that was sent. A Good return adds stock; a different product adds nothing. Fixed: "Don't add to stock" still added 1 when the listing had a remembered shelf.
 

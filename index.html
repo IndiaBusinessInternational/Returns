@@ -213,6 +213,15 @@ input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:0.8
 .scan-res.ok{background:var(--success-bg);border-color:var(--success-border);color:var(--success-text)}
 .scan-res.warn{background:var(--warning-bg);border-color:var(--warning-border);color:var(--warning-text)}
 .scan-res.bad{background:var(--danger-bg);border-color:var(--danger-border,currentColor);color:var(--danger-text)}
+.pkg-box{border:2px solid var(--cyan);border-radius:var(--radius);padding:12px}
+.pkg-box .scan-row input{flex:1 1 auto;min-width:0}
+.pkg-box .scan-btn.ghost{background:transparent;color:var(--text);border:1px solid var(--border2)}
+.scan-res .pkg-note{font-weight:400;opacity:.85}
+.scan-res button.pkg-pick{text-align:left;font-weight:400;line-height:1.4}
+.scan-res button.pkg-pick b{display:inline}
+.pkg-done{font-weight:700}
+.unit-tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;border:1px solid var(--border2);font-size:11px;font-weight:700;color:var(--text2);white-space:nowrap}
+@media(max-width:520px){.pkg-box .scan-row{flex-wrap:wrap}.pkg-box .scan-row input{flex:1 1 100%}.pkg-box .scan-btn{flex:1 1 0;justify-content:center}}
 .scan-res button{margin-top:8px;min-height:42px;width:100%;padding:7px 12px;background:transparent;color:inherit;border:1px solid currentColor;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer}
 .auto-note i{color:var(--cyan);font-size:15px}
 .upd-sub{font-size:11px;color:var(--text3);margin-top:1px;white-space:nowrap}
@@ -502,7 +511,7 @@ button,.btn,select,input,[role="button"]{overflow-wrap:normal}
 .table-wrap{overflow:visible!important}
 </style>
 <script src="ibi-share.js" defer data-slot=".topbar-right"></script>
-<script src="ibi-scan.js?v=7.3" defer></script>
+<script src="ibi-scan.js?v=7.4" defer></script>
 </head>
 <body>
 
@@ -521,7 +530,7 @@ button,.btn,select,input,[role="button"]{overflow-wrap:normal}
     <div class="topbar-left">
       <div class="ibi-logo"><svg class="mark"><use href="#ibiMark"/></svg></div>
       <div>
-        <div class="app-name"><span class="app-title-txt">IBI Returns Logger</span> <span class="ver-badge">v7.3</span></div>
+        <div class="app-name"><span class="app-title-txt">IBI Returns Logger</span> <span class="ver-badge">v7.4</span></div>
       </div>
     </div>
     <div class="topbar-right">
@@ -605,6 +614,20 @@ button,.btn,select,input,[role="button"]{overflow-wrap:normal}
     </div>
 
     <div class="form-grid">
+      <!-- v7.4: the round QR label on the parcel (printed by IBI Order Processing) fills this form -->
+      <div class="form-group full">
+        <div class="pkg-box">
+          <label for="pkgInput">Package Label <span class="hint">— scan the round QR label on the parcel. Torn label or older order: type the serial number or the Order ID</span></label>
+          <div class="scan-row">
+            <input type="text" id="pkgInput" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search" maxlength="80"
+                   placeholder="Serial number or Order ID" onkeydown="if(event.key==='Enter'){event.preventDefault();pkgFind();}">
+            <button type="button" class="scan-btn ghost" onclick="pkgFind()"><i class="ti ti-search"></i> Find</button>
+            <button type="button" class="scan-btn" onclick="pkgScan()"><i class="ti ti-qrcode"></i> Scan label</button>
+          </div>
+          <div id="pkgRes" role="status"></div>
+        </div>
+      </div>
+
       <div class="form-group">
         <label for="fPlatform">Platform</label>
         <select id="fPlatform" onchange="syncCourier(this.value)">
@@ -683,8 +706,13 @@ button,.btn,select,input,[role="button"]{overflow-wrap:normal}
         </select>
       </div>
 
+      <div class="form-group">
+        <label for="fUnits">Units Returned <span class="hint">— count what is in the parcel</span></label>
+        <input type="number" id="fUnits" min="1" max="99" step="1" value="1" inputmode="numeric" onchange="stkOnFormChange()">
+      </div>
+
       <div class="form-group full" id="stkWrap" style="display:none">
-        <label>Back to Stock <span class="hint">— a Good return adds 1 to Loose on IBI Stock Availability</span></label>
+        <label>Back to Stock <span class="hint">— a Good return adds the units that came back to Loose on IBI Stock Availability</span></label>
         <div class="stk-panel" id="stkPanel">
           <div class="stk-line" id="stkLine">Checking the stock register…</div>
           <select id="stkSelect" style="display:none" onchange="stkPicked()"></select>
@@ -762,7 +790,7 @@ button,.btn,select,input,[role="button"]{overflow-wrap:normal}
     </div>
   </div>
 
-  <div class="footer">IBI Returns Logger v7.3 &mdash; India Business International &mdash; indiabusinessinternational@gmail.com</div>
+  <div class="footer">IBI Returns Logger v7.4 &mdash; India Business International &mdash; indiabusinessinternational@gmail.com</div>
 </div>
 
 <!-- DRAWER MENU -->
@@ -843,6 +871,7 @@ button,.btn,select,input,[role="button"]{overflow-wrap:normal}
     <input type="password" id="rtLoginPass" name="password" autocomplete="current-password" style="width:100%;margin:4px 0 14px;padding:11px 12px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text);font-size:15px;font-family:var(--font)">
     <div id="rtLoginErr" style="display:none;background:var(--danger-bg);color:var(--danger-text);border:1px solid var(--danger-border);border-radius:var(--radius);padding:9px 11px;font-size:13px;margin-bottom:12px"></div>
     <button type="submit" id="rtLoginBtn" style="width:100%;padding:12px;background:var(--cyan);color:#000;border:0;border-radius:var(--radius);font-weight:700;font-size:15px;cursor:pointer;font-family:var(--font)">Sign in</button>
+    <button type="button" id="rtLoginNotNow" onclick="rtLoginSkip()" style="display:none;width:100%;margin-top:8px;padding:11px;background:transparent;color:var(--text2);border:1px solid var(--border2);border-radius:var(--radius);font-size:14px;cursor:pointer;font-family:var(--font)">Not now</button>
     <div style="font-size:11px;color:var(--text3);margin-top:12px;text-align:center">The same username and password as IBI Order Processing. You stay signed in for 30 days on this device.</div>
   </form>
 </div>
@@ -901,7 +930,7 @@ button,.btn,select,input,[role="button"]{overflow-wrap:normal}
 //                       ⚠ needs the v4.0 Apps Script deployed (getAll action).
 //  v3.8 and earlier   — Write-only form + local "Memory · Tap to Reuse" list.
 // ═══════════════════════════════════════════════════════════════════════════
-const APP_VERSION = '7.3';
+const APP_VERSION = '7.4';
 
 // Same /exec as v3.8 — redeploy the NEW .gs onto this deployment (Manage
 // deployments -> Edit -> New version) so this URL keeps working.
@@ -1554,6 +1583,11 @@ async function rtDoLogin(ev){
     else rtLoginErr('Wrong username or password. The username is IBI-Orders.');
   }finally{ btn.disabled=false; btn.textContent='Sign in'; }
 }
+// v7.4: the sign-in asked for by a package label can be put off (the form still works by hand).
+function rtLoginSkip(){
+  el('rtLogin').style.display='none'; el('rtLoginNotNow').style.display='none';
+  const w = _rtLoginWaiters.splice(0); w.forEach(f=>{ try{ f(); }catch(e){} });
+}
 function gasCall(params, retries=2, timeoutMs=25000){ return rtGuard(()=>gasCallRaw(params, retries, timeoutMs)); }
 function gasPost(params, timeoutMs=40000){ return rtGuard(()=>gasPostRaw(params, timeoutMs)); }
 rtPaintSignedIn();
@@ -1697,7 +1731,7 @@ function render(){
         ${e.courier?`<div class="sub-line">${esc(e.courier)}</div>`:''}
       </td>
       <td><span class="order-id">${esc(e.orderId||'—')}</span></td>
-      <td class="prod-cell"><div class="prod-name"><span title="${esc(e.product)}">${esc(e.product||'(unnamed)')}</span></div></td>
+      <td class="prod-cell"><div class="prod-name"><span title="${esc(e.product)}">${esc(e.product||'(unnamed)')}</span>${e.units>1?`<span class="unit-tag">${e.units} units</span>`:''}${e.pkg?`<span class="unit-tag" title="Logged from package label ${esc(e.pkg)}">Label ${esc(e.pkg)}</span>`:''}</div></td>
       <td><div class="addr-cell" title="${esc(e.address)}">${esc(e.address||'—')}</div></td>
       <td class="center">${condPill(e.condition)}</td>
       <td style="font-size:12px;color:var(--text2)">${loggedCell(e)}</td>
@@ -1718,11 +1752,115 @@ function readForm(){
     orderId:    el('fOrderId').value.trim(),
     product:    el('fProduct').value.trim(),
     address:    el('fAddress').value.trim(),
-    condition:  el('fCondition').value
+    condition:  el('fCondition').value,
+    units:      rtUnits()
   };
 }
+function rtUnits(){ const n=parseInt(el('fUnits').value,10); return (isNaN(n)||n<1) ? 1 : Math.min(n,99); }
+
+/* ── v7.4: PACKAGE LABEL ───────────────────────────────────────────────────
+   Founder, 27 Dec 2026. IBI Order Processing prints a round QR label for every
+   parcel. The QR holds only  P<serial>-<parcel>-<5 letters>. Scanning it here
+   asks Order Processing for that order (ALWAYS behind the staff sign-in, even
+   while the rest of this app opens without one) and fills the form. The buyer's
+   name is shown on screen only; the saved row keeps city + state, as before.
+   Scanning alone changes nothing: stock moves only when a Good return is saved,
+   and one label can be saved once. */
+let pkg = null;            // { key:'608301-1', serial, parcel, orderId, qty }: the label this return is logged from
+let _pkgReady = null, _pkgBusy = false, _pkgList = [];
+function pkgSay(html, mood){ const b=el('pkgRes'); b.className = (html && mood) ? 'scan-res '+mood : ''; b.innerHTML = html||''; }
+function pkgClear(keepText){ pkg=null; _pkgList=[]; pkgSay(''); if(!keepText) el('pkgInput').value=''; }
+function pkgScan(){
+  if(editingId){ showToast('Finish or cancel the edit first','error'); return; }
+  if(!window.IBIScan){ showToast('The scanner is still loading. Try again in a moment.','error'); return; }
+  IBIScan.open({ title:'Scan the round package label', hint:'Or type the serial number', onText: pkgFind });
+}
+async function pkgAsk(code){
+  if(!_rtToken || !_rtTokenAlive(_rtToken)){
+    rtForget(); el('rtLoginNotNow').style.display='';
+    await rtNeedLogin('Sign in to read a package label. Order details are shown only to signed-in staff.');
+    el('rtLoginNotNow').style.display='none';
+    if(!_rtToken) return { cancelled:true };
+  }
+  if(_pkgReady !== true){
+    // Ask first whether Order Processing knows the lookup (a GET ping is harmless).
+    const ping = await _rtText(RT_OP_URL+'?action=ping&t='+Date.now());
+    if(!ping) return { offline:true };
+    _pkgReady = Array.isArray(ping.features) && ping.features.indexOf('returnLookup')>=0;
+    if(!_pkgReady) return { old:true };
+  }
+  const res = await _rtText(RT_OP_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body:JSON.stringify({action:'returnLookup', code:code, staffToken:_rtToken})});
+  return res || { offline:true };
+}
+function pkgKeys(o){ const n=Math.max(1,parseInt(o.parcels,10)||1), a=[]; for(let k=1;k<=n;k++) a.push(o.serial+'-'+k); return a; }
+function pkgLoggedRow(key){ return items.find(e=>e.pkg===key) || null; }
+function pkgLogged(o){ return pkgKeys(o).every(k=>pkgLoggedRow(k)); }
+function pkgOption(id, want){
+  want = String(want||'').trim().toLowerCase(); if(!want) return '';
+  const op = Array.from(el(id).options).find(x=>x.value && (x.text.trim().toLowerCase()===want || x.value.trim().toLowerCase()===want));
+  return op ? op.value : '';
+}
+async function pkgFind(text){
+  const code = String(typeof text === 'string' ? text : el('pkgInput').value).trim();
+  if(!code){ el('pkgInput').focus(); return; }
+  if(editingId){ showToast('Finish or cancel the edit first','error'); return; }
+  if(_pkgBusy) return;
+  _pkgBusy = true; pkg = null; _pkgList = [];
+  el('pkgInput').value = code;
+  pkgSay('Looking up the order…', 'warn');
+  try{
+    let res = await pkgAsk(code);
+    if(res && res.code==='auth'){ rtForget(); res = await pkgAsk(code); }
+    if(!res || res.offline){ pkgSay('<b>No answer from the server.</b>Check the internet and try again, or fill the form by hand.','bad'); return; }
+    if(res.cancelled){ pkgSay('<b>Sign-in is needed to read a package label.</b>You can still fill the form by hand.','warn'); return; }
+    if(res.old){ pkgSay('<b>Package labels are not switched on at the server yet.</b>Fill the form by hand.','warn'); return; }
+    if(res.code==='auth'){ pkgSay('<b>The sign-in was not accepted.</b>Press Scan label again and sign in.','bad'); return; }
+    if(!res.ok){ pkgSay('<b>The order could not be read.</b>'+esc(res.error||res.message||'Try again.'),'bad'); return; }
+    if(!res.found || !res.orders || !res.orders.length){
+      pkgSay(res.by==='label'
+        ? '<b>This label is not in the order list.</b>Scan the round IBI label, not the courier label. If the label is torn, type the serial number printed under the QR.'
+        : '<b>No order found for “'+esc(code)+'”.</b>Check the number, or fill the form by hand.','bad');
+      return;
+    }
+    if(res.orders.length===1){ pkgUse(res.orders[0], res.parcel||0); return; }
+    _pkgList = res.orders;
+    pkgSay('<b>'+res.orders.length+' saved orders have this Order ID. Tap the one that came back:</b>' +
+      res.orders.map((o,i)=>'<button type="button" class="pkg-pick" onclick="pkgPick('+i+')"><b>'+esc(o.serial)+'</b> · '+esc(o.date)+' · Qty '+o.qty+
+        '<br>'+esc(o.product)+(pkgLogged(o) ? '<br><span class="pkg-done">Already logged</span>' : '')+'</button>').join(''),'warn');
+  }catch(e){ console.error(e); pkgSay('<b>The order could not be read.</b>Try again, or fill the form by hand.','bad'); }
+  finally{ _pkgBusy = false; }
+}
+function pkgPick(i){ const o=_pkgList[i]; if(o) pkgUse(o, 0); }
+function pkgUse(o, parcel){
+  const qty = Math.max(1, parseInt(o.qty,10)||1), parcels = Math.max(1, parseInt(o.parcels,10)||1);
+  // A typed serial number / Order ID names no parcel: take the first one not logged yet.
+  const key = parcel>0 ? o.serial+'-'+parcel : (pkgKeys(o).find(k=>!pkgLoggedRow(k)) || o.serial+'-1');
+  const was = pkgLoggedRow(key);
+  if(was){
+    pkgSay('<b>ALREADY LOGGED.</b>This parcel (serial '+esc(o.serial)+') was logged on '+esc(fmtDate(was.date)||'an earlier day')+
+      (was.condition ? ' as “'+esc(was.condition)+'”' : '')+'. Nothing was changed. To correct it, use the pencil on that row in the list below.','bad');
+    return;
+  }
+  const plat = pkgOption('fPlatform', o.platform), cour = pkgOption('fCourier', o.courier);
+  exitEditMode();
+  fillForm({ platform: plat, courier: cour || PLATFORM_COURIER[plat] || '', returnDate: todayISO(), orderId: o.orderId||'',
+             product: o.product||'', address: [o.city, o.state].filter(Boolean).join(', '), condition: '', units: qty });
+  el('pkgInput').value = o.serial;
+  pkg = { key: key, serial: String(o.serial), parcel: parseInt(key.split('-')[1],10)||1, orderId: String(o.orderId||'').trim(), qty: qty };
+  pkgSay('<b>✓ Serial '+esc(o.serial)+' · parcel '+pkg.parcel+' of '+parcels+' · sent '+esc(o.date||'')+'</b>' +
+    (o.buyer ? 'Buyer: '+esc(o.buyer)+' <span class="pkg-note">(shown here only, not saved)</span><br>' : '') +
+    'Sold: '+qty+' unit'+(qty===1?'':'s')+'.' + (qty>1 ? ' Count the units in the parcel and correct “Units Returned” if fewer came back.' : '') +
+    (plat ? '' : '<br>Select the platform (the order says “'+esc(o.platform||'none')+'”).') +
+    ((o.courier && !cour) ? '<br>The order went by “'+esc(o.courier)+'”: check the courier.' : '') +
+    (o.orderId ? '' : '<br>This order was saved without an Order ID: type it.') +
+    '<br>Now choose the Condition and press Save. Nothing is saved yet.', 'ok');
+  try{ el('fCondition').focus(); }catch(e){}
+}
+
 function fillForm(e){
-  rtScanClear();
+  rtScanClear(); pkgClear();
+  el('fUnits').value = Math.max(1, parseInt(e.units,10)||1);
   el('fPlatform').value   = e.platform||'';
   syncCourier(e.platform||'');
   el('fCourier').value    = e.courier||'';
@@ -1738,6 +1876,7 @@ function fillForm(e){
 }
 function clearForm(){
   ['fPlatform','fCourier','fOrderId','fProduct','fAddress','fCondition'].forEach(id=>{ el(id).value=''; });
+  el('fUnits').value = 1; el('fUnits').disabled = false; pkgClear();
   el('fReturnDate').value = todayISO();
   syncCourier('');
   syncProduct();
@@ -1746,7 +1885,7 @@ function clearForm(){
   el('stkLines').innerHTML=''; el('stkAddSelect').style.display='none';
 }
 function exitEditMode(){
-  editingId=null;
+  editingId=null; el('fUnits').disabled = false;
   el('formCard').classList.remove('editing');
   el('editBanner').style.display='none';
   el('formTitle').textContent='Log a Return';
@@ -1758,6 +1897,7 @@ function startEdit(id){
   if(!e) return;
   editingId=id;
   fillForm(e);
+  el('fUnits').disabled = (e.stockNote||'').charAt(0)==='+';   // v7.4: already back on the shelf = the count is fixed (delete and log again to change it)
   el('formCard').classList.add('editing');
   el('editBanner').style.display='flex';
   el('editName').textContent=e.orderId||e.product||'(no order id)';
@@ -1804,7 +1944,7 @@ let stk = { enabled:null, id:'', options:[], list:[], seq:0, timer:null,
    does not match clears the shelf, so nothing is added for goods we do not have. */
 function rtScan(){
   if(!window.IBIScan){ showToast('The scanner is still loading. Try again in a moment.','error'); return; }
-  IBIScan.open({ title:'Scan the returned product', onItem: rtScanned });
+  IBIScan.open({ title:'Scan the returned product', onItem: rtScanned, onPackage: pkgFind });
 }
 function rtScanFill(it){
   el('fProduct').value = it.product; stk.scan = it; stk.exp = {kind:'ok', head:'✓ Product filled from the scan', text: it.product};
@@ -2027,8 +2167,9 @@ async function stkLookupRun(){
   // v6.3: a remembered combo comes back as `lines` — every piece goes back.
   if(res.lines && res.lines.length >= 2){
     stk.id = res.lines[0].id;
-    stk.mainPer = stk.mainQty = Math.max(1, parseInt(res.lines[0].qty,10)||1);
-    stk.extra = res.lines.slice(1).map(l=>({row:l, per:Math.max(1,parseInt(l.qty,10)||1), qty:Math.max(1,parseInt(l.qty,10)||1)}));
+    const un = rtUnits();                              // v7.4: 2 sets came back = every piece twice
+    stk.mainPer = Math.max(1, parseInt(res.lines[0].qty,10)||1); stk.mainQty = stk.mainPer * un;
+    stk.extra = res.lines.slice(1).map(l=>{ const per=Math.max(1,parseInt(l.qty,10)||1); return {row:l, per:per, qty:per*un}; });
     stkBuildSelect(stk.id);
     stkRender('ok', '', true);
     stkRenderLines();
@@ -2114,6 +2255,7 @@ function stkPicked(){
 }
 function stkRender(mood, text, withSelect){
   el('stkPanel').className = 'stk-panel' + (mood ? ' ' + mood : '');
+  if(rtUnits() > 1) text = String(text||'').replace(/^\+1 will/, '+' + rtUnits() + ' will');   // v7.4: as many units as came back
   el('stkLine').textContent = text;
   el('stkSelect').style.display = withSelect ? '' : 'none';
 }
@@ -2125,6 +2267,19 @@ async function saveEntry(){
   if(!p.orderId){ showToast('Enter the order ID','error'); el('fOrderId').focus(); return; }
   if(!p.product){ showToast('Enter a product name','error'); el('fProduct').focus(); return; }
   if(!p.condition){ showToast('Select the package condition','error'); el('fCondition').focus(); return; }
+
+  // v7.4: the package label this return was filled from. One label = one return.
+  if(pkg && pkg.orderId && p.orderId !== pkg.orderId) pkgClear(true);          // the Order ID was changed by hand: no longer that label's order
+  if(pkg && !editingId){
+    if(pkgLoggedRow(pkg.key)){ pkgSay('<b>ALREADY LOGGED.</b>This parcel is in the list below. Nothing was saved.','bad'); showToast('Already logged — nothing saved','error'); return; }
+    if(p.units > pkg.qty && !confirm('MORE UNITS THAN WERE SOLD\n\nThe order had '+pkg.qty+' unit'+(pkg.qty===1?'':'s')+'.\nUnits Returned says '+p.units+'.\n\nCancel to correct the count.\n\nSave with '+p.units+'?')){ el('fUnits').focus(); return; }
+    p.pkg = pkg.key;
+  }
+  if(!editingId){
+    // Typed by hand (or an older row with no label): the same order + product twice is usually the same parcel twice.
+    const same = items.find(e=>String(e.orderId||'').trim()===p.orderId && String(e.product||'').trim()===p.product && (!pkg || !e.pkg));
+    if(same && !confirm('THIS RETURN LOOKS ALREADY LOGGED\n\nOrder ID '+p.orderId+' with this product was logged on '+(fmtDate(same.date)||'an earlier day')+(same.condition ? ' as "'+same.condition+'"' : '')+'.\n\nCancel = do not save (stock is not touched).\n\nOK = it is a second, separate return: save it.')) return;
+  }
 
   // A Good return should put its unit back on the shelf. Saving without a
   // shelf is allowed — some returns are not stock items — but never silently.
@@ -2169,6 +2324,12 @@ async function saveEntry(){
     }else{
       res = await gasPost(Object.assign({action:'add', nonce:String(Date.now())}, p));
     }
+    if(res && res.code==='already-logged'){     // v7.4: the server refused a second return on one package label
+      showToast('Already logged — nothing saved','error');
+      pkgSay('<b>ALREADY LOGGED.</b>'+esc(String(res.message||'').replace(/^ALREADY LOGGED\.\s*/,'')),'bad');
+      await loadAll(); return;
+    }
+    if(res && res.code==='busy'){ showToast(res.message||'The server is busy. Press Save again.','error'); return; }
     if(!res || res.status!=='ok') throw new Error(res && res.message ? res.message : 'Save failed');
     // The stock outcome is the toast worth reading; the plain confirmation
     // only shows when the stock link had nothing to do.
@@ -2181,8 +2342,8 @@ async function saveEntry(){
       else if(st.reason==='kept-out') showToast('Saved — every combo item was kept out, nothing added to stock');
       else            showToast('Saved, but the combo restock had a problem: ' + (st.reason||'unknown'),'error');
     }else if(st && st.attempted){
-      if(st.ok && st.reversed)      showToast('Updated ✓  Stock reversed −1 → ' + st.product + '  (' + st.before + ' → ' + st.after + ')');
-      else if(st.ok)                showToast('Saved ✓  +1 → ' + st.product + '  (' + st.before + ' → ' + st.after + ')');
+      if(st.ok && st.reversed)      showToast('Updated ✓  Stock reversed → ' + st.product + '  (' + st.before + ' → ' + st.after + ')');
+      else if(st.ok)                showToast('Saved ✓  +' + (st.added||1) + ' → ' + st.product + '  (' + st.before + ' → ' + st.after + ')');
       else if(noStock)              showToast('Saved ✓  Nothing was added to stock');
       else if(st.reason==='unmapped') showToast('Saved, but NOT restocked — no stock shelf chosen','error');
       else                          showToast('Saved, but the stock update failed: ' + (st.reason||'unknown'),'error');
