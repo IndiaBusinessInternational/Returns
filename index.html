@@ -511,7 +511,7 @@ button,.btn,select,input,[role="button"]{overflow-wrap:normal}
 .table-wrap{overflow:visible!important}
 </style>
 <script src="ibi-share.js" defer data-slot=".topbar-right"></script>
-<script src="ibi-scan.js?v=7.5" defer></script>
+<script src="ibi-scan.js?v=7.6" defer></script>
 </head>
 <body>
 
@@ -530,7 +530,7 @@ button,.btn,select,input,[role="button"]{overflow-wrap:normal}
     <div class="topbar-left">
       <div class="ibi-logo"><svg class="mark"><use href="#ibiMark"/></svg></div>
       <div>
-        <div class="app-name"><span class="app-title-txt">IBI Returns Logger</span> <span class="ver-badge">v7.5</span></div>
+        <div class="app-name"><span class="app-title-txt">IBI Returns Logger</span> <span class="ver-badge">v7.6</span></div>
       </div>
     </div>
     <div class="topbar-right">
@@ -796,7 +796,7 @@ button,.btn,select,input,[role="button"]{overflow-wrap:normal}
     </div>
   </div>
 
-  <div class="footer">IBI Returns Logger v7.5 &mdash; India Business International &mdash; indiabusinessinternational@gmail.com</div>
+  <div class="footer">IBI Returns Logger v7.6 &mdash; India Business International &mdash; indiabusinessinternational@gmail.com</div>
 </div>
 
 <!-- DRAWER MENU -->
@@ -936,7 +936,7 @@ button,.btn,select,input,[role="button"]{overflow-wrap:normal}
 //                       ⚠ needs the v4.0 Apps Script deployed (getAll action).
 //  v3.8 and earlier   — Write-only form + local "Memory · Tap to Reuse" list.
 // ═══════════════════════════════════════════════════════════════════════════
-const APP_VERSION = '7.5';
+const APP_VERSION = '7.6';
 
 // Same /exec as v3.8 — redeploy the NEW .gs onto this deployment (Manage
 // deployments -> Edit -> New version) so this URL keeps working.
@@ -1608,12 +1608,23 @@ function gasPost(params, timeoutMs=40000){ return rtGuard(()=>gasPostRaw(params,
 rtPaintSignedIn();
 
 // ── PRODUCT COMBO ──
+// v7.6 (28 Dec 2026): every product on IBI Inventory Management is offered here, so a
+// new product (Pattu Pavadai, books) can be picked by name the day it gets a stock row.
+let stockNames = [];
+async function loadStockNames(){
+  try{
+    const res = await gasCall({action:'stockSuggest', productName:''}, 1, 20000);
+    const n = ((res && res.list) || []).map(r=>String(r.product||'').trim()).filter(Boolean);
+    if(n.length){ stockNames = n; buildProductList(); }
+  }catch(e){}   // the list from the catalogue and past returns still works
+}
 function buildProductList(){
   const seen = new Set(), out = [];
   PRODUCT_LIST.forEach(n => { const k=n.trim().toLowerCase(); if(n.trim() && !seen.has(k)){ seen.add(k); out.push(n.trim()); } });
   items.forEach(e => { const n=String(e.product||'').trim(), k=n.toLowerCase(); if(n && !seen.has(k)){ seen.add(k); out.push(n); } });
+  stockNames.forEach(n => { const k=n.toLowerCase(); if(n && !seen.has(k)){ seen.add(k); out.push(n); } });   // v7.6
   out.sort((a,b)=>a.localeCompare(b));
-  el('productOptions').innerHTML = out.map(n=>`<option value="${esc(n)}"></option>`).join('');
+  el('productOptions').innerHTML = out.map(n=>`<option value="${esc(n)}"${/pavadai/i.test(n)?' label="Pattu Pavadai Chattai"':''}></option>`).join('');
   window._PRODUCT_SET = new Set(out.map(n=>n.toLowerCase()));
 }
 function syncProduct(){
@@ -1655,6 +1666,7 @@ async function loadAll(){
     el('setupBanner').classList.remove('show');
     setStatus(true, `Synced · ${items.length} returns`);
     buildProductList();
+    loadStockNames();
     buildPlatformFilter();
     render();
   }catch(e){
