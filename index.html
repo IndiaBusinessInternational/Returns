@@ -435,6 +435,7 @@ select.auto-locked{border-color:var(--info-border);color:var(--info-text)}
 .plat.meesho{color:#f43397}
 .plat.shopclues{color:#7ed321}
 .plat.bazaarin{color:#b57bff}
+.plat.blueowl{color:#7c9cff}
 .plat.jiomart{color:#2f8fe0}
 .plat.mystore{color:#22b8a0}
 .plat.indiamart{color:#e8912d}
@@ -511,7 +512,7 @@ button,.btn,select,input,[role="button"]{overflow-wrap:normal}
 .table-wrap{overflow:visible!important}
 </style>
 <script src="ibi-share.js" defer data-slot=".topbar-right"></script>
-<script src="ibi-scan.js?v=7.6" defer></script>
+<script src="ibi-scan.js?v=7.7" defer></script>
 </head>
 <body>
 
@@ -530,7 +531,7 @@ button,.btn,select,input,[role="button"]{overflow-wrap:normal}
     <div class="topbar-left">
       <div class="ibi-logo"><svg class="mark"><use href="#ibiMark"/></svg></div>
       <div>
-        <div class="app-name"><span class="app-title-txt">IBI Returns Logger</span> <span class="ver-badge">v7.6</span></div>
+        <div class="app-name"><span class="app-title-txt">IBI Returns Logger</span> <span class="ver-badge">v7.7</span></div>
       </div>
     </div>
     <div class="topbar-right">
@@ -639,6 +640,7 @@ button,.btn,select,input,[role="button"]{overflow-wrap:normal}
           <option>Meesho</option>
           <option>ShopClues</option>
           <option>Bazaar.in</option>
+          <option>BlueOwl</option>
           <option>JioMart</option>
           <option>IBI Website</option>
           <option>MyStore.in</option>
@@ -796,7 +798,7 @@ button,.btn,select,input,[role="button"]{overflow-wrap:normal}
     </div>
   </div>
 
-  <div class="footer">IBI Returns Logger v7.6 &mdash; India Business International &mdash; indiabusinessinternational@gmail.com</div>
+  <div class="footer">IBI Returns Logger v7.7 &mdash; India Business International &mdash; indiabusinessinternational@gmail.com</div>
 </div>
 
 <!-- DRAWER MENU -->
@@ -936,7 +938,7 @@ button,.btn,select,input,[role="button"]{overflow-wrap:normal}
 //                       ⚠ needs the v4.0 Apps Script deployed (getAll action).
 //  v3.8 and earlier   — Write-only form + local "Memory · Tap to Reuse" list.
 // ═══════════════════════════════════════════════════════════════════════════
-const APP_VERSION = '7.6';
+const APP_VERSION = '7.7';
 
 // Same /exec as v3.8 — redeploy the NEW .gs onto this deployment (Manage
 // deployments -> Edit -> New version) so this URL keeps working.
@@ -1403,6 +1405,7 @@ function platClass(p){
   if(l.indexOf('amazon')>=0) return 'amazon';   // "Amazon Bazaar" is Amazon — checked first
   // v6.8 (Founder rule): only the full name "Bazaar.in" is Bazaar.in — a bare "Bazaar" gets no platform colour.
   if(l.replace(/[^a-z]/g,'')==='bazaarin') return 'bazaarin';
+  if(l.replace(/[^a-z]/g,'')==='blueowl') return 'blueowl';   // v7.7: whole name only (BlueOwl / Blue Owl); no courier is pre-picked for it
   if(l.indexOf('jio')>=0) return 'jiomart';
   if(l.indexOf('mystore')>=0) return 'mystore';
   if(l.indexOf('indiamart')>=0) return 'indiamart';

@@ -1,4 +1,8 @@
-# Returns v7.5
+# Returns v7.7
+
+v7.7 (31 Dec 2026): BlueOwl added as a platform (own colour). The courier is chosen by hand because BlueOwl arranges it. A Good return adds stock like any other platform.
+
+v7.6 (28 Dec 2026): every product on IBI Inventory Management is offered in the list, and the listing-ID stock links are read.
 
 v7.5 (27 Dec 2026): two more conditions, "Wrong Product" (a different product came back) and "Missing" (the product was not in the parcel). Neither adds stock. Good, Bad and Slight Damage are unchanged.
 
